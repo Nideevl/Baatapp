@@ -61,34 +61,24 @@ Application runs on http://localhost:8080
 API Endpoints
 Auth
 POST /api/auth/register — Register user
-
 POST /api/auth/login — Login user
 
 Conversations
 POST /api/conversations — Create conversation
-
 GET /api/conversations — Get user's conversations
-
 GET /api/conversations/{id} — Get conversation details
 
 Friend Requests
 POST /api/users/friend-request/{username} — Send friend request
-
 POST /api/users/friend-request/accept/{requestId} — Accept friend request
-
 POST /api/users/friend-request/reject/{requestId} — Reject friend request
-
 GET /api/users/friend-requests/pending — Get pending requests
-
 GET /api/users/search/global — Search users
-
 GET /api/users/search/connected — Search friends
 
 WebSocket
 Connect: ws://localhost:8080/ws/chat
-
 Send: /app/chat/{conversationId} with ChatMessage payload
-
 Subscribe: /topic/conversation/{conversationId}
 
 Example Client Flow
@@ -134,34 +124,9 @@ Uses H2 in-memory DB + Mockito for unit tests.
 
 Features
 ✅ User authentication with JWT
-
 ✅ Real-time messaging via WebSocket
-
 ✅ Friend request system with accept/reject
-
 ✅ 1-day cooldown after rejection
-
 ✅ Global user search
-
 ✅ Redis presence tracking
-
 ✅ RabbitMQ message brokering
-
-Next Steps
-Add read receipts
-
-Add typing indicators
-
-Add file attachments
-
-Add message reactions
-
-Scale to multiple nodes (sticky sessions)
-
-text
-
-Copy this into your `README.md` file and it will display properly on GitHub. The key fixes:
-- Proper code blocks with triple backticks
-- Consistent spacing between sections
-- Added Friend Requests endpoints
-- Clean project structure formatting
