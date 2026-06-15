@@ -219,106 +219,83 @@ const sendMessage = useCallback(
     return () => disconnectWS();
   }, [token, loadConversations, loadFriends, connectWS, disconnectWS]);
 
-  const selectConversation = async (conv) => {
-    if (activeConv?.id === conv.id) return;
+const selectConversation = async (conv) => {
+  if (activeConv?.id === conv.id) return;
 
-    setActiveConv(conv);
-    setMessages(conv.messages || []);
+  setActiveConv(conv);
+  setMessages(conv.messages || []);
 
-    // Re-subscribe to new conversation
-    if (subscriptionRef.current) {
-      subscriptionRef.current.unsubscribe();
-      subscriptionRef.current = null;
-    }
-
-    if (stompRef.current?.connected) {
-subscriptionRef.current = client.subscribe(
-  `/topic/conversation/${convId}`,
-  (frame) => {
-    try {
-      const msg = JSON.parse(frame.body);
-      setMessages((prev) => {
-        // If this is my message and it has a real ID, replace the optimistic one
-        if (msg.senderUsername === username && !msg.isOptimistic) {
-          // Remove optimistic message (one we sent recently with same content)
-          const filtered = prev.filter(
-            (m) => !(
-              m.senderUsername === username &&
-              m.content === msg.content &&
-              m.isOptimistic
-            )
-          );
-          return [...filtered, msg];
-        }
-
-        // Check if message already exists (avoid duplicates)
-        if (prev.some((m) => m.id && m.id === msg.id)) return prev;
-
-        return [...prev, msg];
-      });
-    } catch (e) {
-      console.error("Failed to parse message", e);
-    }
+  // Re-subscribe to new conversation
+  if (subscriptionRef.current) {
+    subscriptionRef.current.unsubscribe();
+    subscriptionRef.current = null;
   }
-);
-    }
 
-    try {
-      const fresh = await apiFetch(`/api/conversations/${conv.id}`, {});
-      setActiveConv(fresh);
-      setMessages(fresh.messages || []);
-    } catch (e) {
-      console.error("Failed to load conversation", e);
-    }
-  };
-
-  const startConversationWithFriend = async (friend) => {
-    try {
-      // Create a 1-on-1 conversation
-      const conversation = await apiFetch("/api/conversations", {
-        method: "POST",
-        body: JSON.stringify({
-          name: friend.username,
-          members: [friend.username],
-        }),
-      });
-      toast.add(`Conversation with ${friend.username} started`);
-      selectConversation(conversation);
-    } catch (error) {
-      toast.add(error.message, "error");
-    }
-  };
-
-  const createGroupWithMembers = async (members) => {
-    if (!members || members.length === 0) {
-      toast.add("Please select at least one member", "error");
-      return;
-    }
-
-    const groupName = prompt(
-      "Enter group name:",
-      `${members.map((m) => m.username).join(", ")}'s Group`
+  if (stompRef.current?.connected) {
+    // FIX: Use stompRef.current, not client
+    subscriptionRef.current = stompRef.current.subscribe(
+      `/topic/conversation/${conv.id}`,  // Make sure conv.id exists
+      (frame) => {
+        try {
+          const msg = JSON.parse(frame.body);
+          setMessages((prev) => {
+            if (msg.senderUsername === username && !msg.isOptimistic) {
+              const filtered = prev.filter(
+                (m) => !(m.senderUsername === username && m.content === msg.content && m.isOptimistic)
+              );
+              return [...filtered, msg];
+            }
+            if (prev.some((m) => m.id && m.id === msg.id)) return prev;
+            return [...prev, msg];
+          });
+        } catch (e) {
+          console.error("Failed to parse message", e);
+        }
+      }
     );
-    if (!groupName) return;
+  }
 
-    try {
-      const conversation = await apiFetch("/api/conversations", {
-        method: "POST",
-        body: JSON.stringify({
-          name: groupName,
-          members: members.map((m) => m.username),
-        }),
-      });
+  try {
+    const fresh = await apiFetch(`/api/conversations/${conv.id}`, {});
+    setActiveConv(fresh);
+    setMessages(fresh.messages || []);
+  } catch (e) {
+    console.error("Failed to load conversation", e);
+  }
+};
 
-      toast.add(`Group "${conversation.name}" created successfully`);
-      setConversations((prev) => [conversation, ...prev]);
-      setShowGroupCreator(false);
-      setSelectedMembers([]);
-      selectConversation(conversation);
-    } catch (error) {
-      toast.add(error.message, "error");
-    }
-  };
+// REPLACE the old createGroupWithMembers with:
+
+const createGroupWithMembers = async (members) => {
+  if (!members || members.length === 0) {
+    toast.add("Please select at least one member", "error");
+    return;
+  }
+
+  const groupName = prompt(
+    "Enter group name:",
+    `${members.map((m) => m.username).join(", ")}'s Group`
+  );
+  if (!groupName) return;
+
+  try {
+    const conversation = await apiFetch("/api/conversations/group", {  // Changed to /group
+      method: "POST",
+      body: JSON.stringify({
+        name: groupName,
+        members: members.map((m) => m.username),
+      }),
+    });
+
+    toast.add(`Group "${conversation.name}" created successfully`);
+    setConversations((prev) => [conversation, ...prev]);
+    setShowGroupCreator(false);
+    setSelectedMembers([]);
+    selectConversation(conversation);
+  } catch (error) {
+    toast.add(error.message, "error");
+  }
+};
 
 const handleUserSelected = async (user) => {
   try {
@@ -330,6 +307,40 @@ const handleUserSelected = async (user) => {
     console.log("Error:", error.message);
     toast.add(error.message, "error");
   }
+};
+// For starting a chat with a friend (DM)
+const startDirectMessage = async (friend) => {
+  try {
+    const conversation = await apiFetch("/api/conversations/dm", {
+      method: "POST",
+      body: JSON.stringify({ otherUsername: friend.username })
+    });
+
+    // Add the friend's username directly to the conversation object
+    conversation.otherParticipant = friend.username;
+
+    toast.add(`Started chat with ${friend.username}`);
+    selectConversation(conversation);
+  } catch (error) {
+    toast.add(error.message, "error");
+  }
+};
+
+// For creating a group
+const createGroup = async (name, members) => {
+    try {
+        const conversation = await apiFetch("/api/conversations/group", {
+            method: "POST",
+            body: JSON.stringify({
+                name: name,
+                members: members.map(m => m.username)
+            })
+        });
+        toast.add(`Group "${name}" created`);
+        selectConversation(conversation);
+    } catch (error) {
+        toast.add(error.message, "error");
+    }
 };
 
   if (!auth) {
@@ -456,8 +467,9 @@ const handleUserSelected = async (user) => {
           friends={friends}
           activeId={activeConv?.id}
           onSelect={selectConversation}
-          onFriendSelect={startConversationWithFriend}
+          onFriendSelect={startDirectMessage}
           loading={convLoading}
+          currentUsername={username}
         />
 
         <div

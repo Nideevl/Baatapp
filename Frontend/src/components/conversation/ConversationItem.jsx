@@ -1,7 +1,26 @@
-import { getInitials, formatDate } from "../../utils/helpers";
+import { getInitials, formatChatDate } from "../../utils/helpers";
 
-export function ConversationItem({ conversation, isActive, onSelect }) {
+export function ConversationItem({ conversation, isActive, onSelect, currentUsername }) {
   const last = conversation.messages?.[conversation.messages.length - 1];
+
+  // Calculate display name - handle both 'group' and 'isGroup'
+  let displayName = "Unknown";
+  let avatarInitials = "?";
+
+  const isGroup = conversation.isGroup || conversation.group;
+
+  if (isGroup) {
+    displayName = conversation.name || "Group";
+    avatarInitials = getInitials(displayName);
+  } else {
+    // For DMs: the name field might contain the other person's username
+    if (conversation.name && conversation.name !== currentUsername) {
+      displayName = conversation.name;
+    } else {
+      displayName = "Unknown";
+    }
+    avatarInitials = getInitials(displayName);
+  }
 
   return (
     <div
@@ -32,11 +51,11 @@ export function ConversationItem({ conversation, isActive, onSelect }) {
           flexShrink: 0,
         }}
       >
-        {getInitials(conversation.name)}
+        {avatarInitials}
       </div>
       <div style={{ flex: 1, overflow: "hidden" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <span style={{ fontWeight: 500, fontSize: 13 }}>{conversation.name}</span>
+          <span style={{ fontWeight: 500, fontSize: 13 }}>{displayName}</span>
           {last && <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>{formatDate(last.sentAt)}</span>}
         </div>
         {last ? (

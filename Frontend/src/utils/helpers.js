@@ -1,16 +1,36 @@
 import { AVATAR_COLORS } from "./constants";
 
-export function getInitials(name = "") {
+// utils/helpers.js
+export function getInitials(name) {
+  if (!name || name === "?") return "?";
   return name.slice(0, 2).toUpperCase();
 }
 
-export function formatTime(iso) {
+export function formatDate(iso) {
   if (!iso) return "";
   const d = new Date(iso);
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-export function formatDate(iso) {
+export function formatChatDate(dateString) {
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  const now = new Date();
+  const diff = now - date;
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+  if (days === 0) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } else if (days === 1) {
+    return "Yesterday";
+  } else if (days < 7) {
+    return date.toLocaleDateString([], { weekday: 'short' });
+  } else {
+    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  }
+}
+
+export function formatShortDate(iso) {
   if (!iso) return "";
   const d = new Date(iso);
   return d.toLocaleDateString([], { month: "short", day: "numeric" });

@@ -21,10 +21,12 @@ public class FriendRequestService {
 
     private final FriendRequestRepository friendRequestRepository;
     private final UserRepository userRepository;
+    private final ConversationService conversationService;
 
-    public FriendRequestService(FriendRequestRepository friendRequestRepository, UserRepository userRepository) {
-        this.friendRequestRepository = friendRequestRepository;
+    public FriendRequestService(UserRepository userRepository, ConversationService conversationService, FriendRequestRepository friendRequestRepository) {
         this.userRepository = userRepository;
+        this.conversationService = conversationService;
+        this.friendRequestRepository = friendRequestRepository;
     }
 
     @Transactional
@@ -117,6 +119,12 @@ public class FriendRequestService {
                 .orElseThrow(() -> new IllegalArgumentException("Friend request not found"));
         request.setStatus(FriendRequest.RequestStatus.ACCEPTED);
         friendRequestRepository.save(request);
+
+        User requester = request.getRequester();
+        User receiver = request.getReceiver();
+
+        conversationService.createDirectMessage(requester.getUsername(), receiver.getUsername());
+
     }
 
 // Add this method to FriendRequestService.java

@@ -4,6 +4,7 @@ import { Avatar } from "../common/Avatar";
 import { MessageBubble } from "./MessageBubble";
 import { getInitials } from "../../utils/helpers";
 
+// ChatWindow.jsx - Updated display logic
 export function ChatWindow({ conversation, messages, onSend, username, wsConnected }) {
   const [text, setText] = useState("");
   const bottomRef = useRef(null);
@@ -20,19 +21,48 @@ export function ChatWindow({ conversation, messages, onSend, username, wsConnect
     setText("");
   };
 
+  // Calculate display name
+  let displayName = "Unknown";
+  let avatarInitials = "?";
+  let memberList = [];
+
+  if (conversation) {
+    const isGroup = conversation.isGroup || conversation.group;
+
+    if (isGroup) {
+      // For groups: use group name
+      displayName = conversation.name || "Group";
+      avatarInitials = getInitials(displayName);
+      memberList = conversation.memberUsernames || [];
+    } else {
+      // For DMs: find the other person's username
+      if (conversation.memberUsernames && conversation.memberUsernames.length > 0) {
+        // If memberUsernames is populated
+        const otherPerson = conversation.memberUsernames.find(u => u !== username);
+        displayName = otherPerson || "Unknown";
+      } else if (conversation.name && conversation.name !== username && conversation.name !== null) {
+        // If name contains the other person's username
+        displayName = conversation.name;
+      } else {
+        // Last resort: try to extract from conversation id or show placeholder
+        displayName = "Chat";
+      }
+      avatarInitials = getInitials(displayName);
+      memberList = [];
+    }
+  }
+
   if (!conversation) {
     return (
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "var(--color-text-tertiary)",
-          background: "var(--color-background-tertiary)",
-        }}
-      >
+      <div style={{
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "var(--color-text-tertiary)",
+        background: "var(--color-background-tertiary)",
+      }}>
         <div style={{ width: 56, height: 56, borderRadius: 14, background: "#EEEDFE", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="#534AB7" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -46,23 +76,21 @@ export function ChatWindow({ conversation, messages, onSend, username, wsConnect
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div
-        style={{
-          padding: "12px 16px",
-          borderBottom: "0.5px solid var(--color-border-tertiary)",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          background: "var(--color-background-primary)",
-        }}
-      >
+      <div style={{
+        padding: "12px 16px",
+        borderBottom: "0.5px solid var(--color-border-tertiary)",
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        background: "var(--color-background-primary)",
+      }}>
         <div style={{ width: 36, height: 36, borderRadius: 9, background: "#EEEDFE", color: "#534AB7", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 500 }}>
-          {getInitials(conversation.name)}
+          {avatarInitials}
         </div>
         <div>
-          <div style={{ fontWeight: 500, fontSize: 14 }}>{conversation.name}</div>
+          <div style={{ fontWeight: 500, fontSize: 14 }}>{displayName}</div>
           <div style={{ fontSize: 12, color: "var(--color-text-tertiary)" }}>
-            {conversation.memberUsernames?.join(", ")}
+            {(conversation.isGroup || conversation.group) ? (memberList.join(", ")) : ""}
           </div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
@@ -85,16 +113,14 @@ export function ChatWindow({ conversation, messages, onSend, username, wsConnect
         <div ref={bottomRef} />
       </div>
 
-      <div
-        style={{
-          padding: "10px 14px",
-          borderTop: "0.5px solid var(--color-border-tertiary)",
-          display: "flex",
-          gap: 8,
-          alignItems: "flex-end",
-          background: "var(--color-background-primary)",
-        }}
-      >
+      <div style={{
+        padding: "10px 14px",
+        borderTop: "0.5px solid var(--color-border-tertiary)",
+        display: "flex",
+        gap: 8,
+        alignItems: "flex-end",
+        background: "var(--color-background-primary)",
+      }}>
         <textarea
           ref={inputRef}
           value={text}

@@ -19,14 +19,41 @@ public class ConversationService {
     private final UserRepository userRepository;
     private final MessageRepository messageRepository;
 
-    public ConversationService(ConversationRepository conversationRepository, UserRepository userRepository, MessageRepository messageRepository) {
+    public ConversationService(ConversationRepository conversationRepository,
+                               UserRepository userRepository,
+                               MessageRepository messageRepository) {
         this.conversationRepository = conversationRepository;
         this.userRepository = userRepository;
         this.messageRepository = messageRepository;
     }
 
+    // For creating Direct Messages (auto-named, can't duplicate)
     @Transactional
-    public ConversationDto createConversation(String name, String creatorUsername, List<String> memberUsernames) {
+    public ConversationDto createDirectMessage(String currentUsername, String otherUsername) {
+        // Check if DM already exists
+        Conversation existing = conversationRepository.findOneToOneConversation(currentUsername, otherUsername);
+        if (existing != null) {
+            return mapToDto(existing);
+        }
+
+        User currentUser = userRepository.findByUsername(currentUsername)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        User otherUser = userRepository.findByUsername(otherUsername)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        Conversation conversation = Conversation.builder()
+                .name(null)  // No name for DMs
+                .members(List.of(currentUser, otherUser))
+                .isGroup(false)
+                .build();
+
+        conversationRepository.save(conversation);
+        return mapToDto(conversation);
+    }
+
+    // For creating Groups (custom name, can duplicate with same members)
+    @Transactional
+    public ConversationDto createGroup(String name, String creatorUsername, List<String> memberUsernames) {
         User creator = userRepository.findByUsername(creatorUsername)
                 .orElseThrow(() -> new IllegalArgumentException("Creator not found"));
 
@@ -34,31 +61,13 @@ public class ConversationService {
                 .filter(u -> memberUsernames.contains(u.getUsername()) || u.getUsername().equals(creatorUsername))
                 .collect(Collectors.toList());
 
-        // If it's a 1-on-1 conversation (only 1 member + creator), check if it already exists
-        if (memberUsernames.size() == 1) {
-            String otherUsername = memberUsernames.get(0);
-            Conversation existing = conversationRepository.findOneToOneConversation(creatorUsername, otherUsername);
-            if (existing != null) {
-                return mapToDto(existing);
-            }
-        }
-
         Conversation conversation = Conversation.builder()
                 .name(name)
                 .members(members)
-                .isGroup(memberUsernames.size() > 1) // Mark as group if more than 1 member
+                .isGroup(true)
                 .build();
 
         conversationRepository.save(conversation);
-
-        // Sync the User side of the relationship
-        for (User member : members) {
-            if (!member.getConversations().contains(conversation)) {
-                member.getConversations().add(conversation);
-            }
-        }
-        userRepository.saveAll(members);
-
         return mapToDto(conversation);
     }
 
