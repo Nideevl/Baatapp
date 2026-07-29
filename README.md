@@ -1,8 +1,11 @@
+Markdown
 # Baatapp
 
 Real-time chat application built with Spring Boot, WebSocket, RabbitMQ, and Redis.
 
 ## Architecture
+
+![Baatapp Architecture](Architecture.png)
 
 - **WebSocket/STOMP** — bidirectional message transport
 - **RabbitMQ** — message broker for distributed messaging
@@ -27,7 +30,7 @@ createdb Baatapp
 2. RabbitMQ
 Download and start RabbitMQ:
 
-bash
+Bash
 # macOS
 brew install rabbitmq
 brew services start rabbitmq
@@ -41,7 +44,7 @@ docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3.12-manageme
 Access management UI: http://localhost:15672 (guest/guest)
 
 3. Redis
-bash
+Bash
 # macOS
 brew install redis
 brew services start redis
@@ -53,7 +56,7 @@ sudo systemctl start redis-server
 # Docker
 docker run -d --name redis -p 6379:6379 redis:7
 4. Application
-bash
+Bash
 gradle clean build
 gradle bootRun
 Application runs on http://localhost:8080
@@ -82,7 +85,7 @@ Send: /app/chat/{conversationId} with ChatMessage payload
 Subscribe: /topic/conversation/{conversationId}
 
 Example Client Flow
-javascript
+JavaScript
 const stompClient = new StompJs.Client({
     brokerURL: 'ws://localhost:8080/ws/chat'
 });
@@ -105,7 +108,7 @@ stompClient.publish({
     })
 });
 Project Structure
-text
+Plaintext
 src/main/java/com/nideev/Baatapp/
 ├── config/          — Spring configs (WebSocket, Security, RabbitMQ)
 ├── controller/      — REST + WebSocket controllers
@@ -118,7 +121,7 @@ src/main/java/com/nideev/Baatapp/
 ├── service/         — Business logic
 └── util/            — Utilities (JWT)
 Testing
-bash
+Bash
 gradle test
 Uses H2 in-memory DB + Mockito for unit tests.
 
