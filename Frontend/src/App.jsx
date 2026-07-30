@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import SockJS from "sockjs-client";
+import { useHeartbeat } from "./hooks/useHeartbeat";
+import { useAuth } from "./hooks/useAuth";
 import { Client } from "@stomp/stompjs";
 import { apiFetch } from "./utils/api";
 import { useToasts } from "./hooks/useToasts";
@@ -26,6 +28,12 @@ export default function BaatApp() {
   const [showGlobalSearch, setShowGlobalSearch] = useState(false);
   const [showGroupCreator, setShowGroupCreator] = useState(false);
   const [selectedMembers, setSelectedMembers] = useState([]);
+
+
+    const isAuthenticated = !!auth?.token;
+    const authToken = auth?.token;
+
+    useHeartbeat(isAuthenticated, authToken);
 
   const stompRef = useRef(null);
   const subscriptionRef = useRef(null);

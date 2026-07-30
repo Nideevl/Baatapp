@@ -5,7 +5,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 @Service
 public class PresenceService {
@@ -18,7 +17,7 @@ public class PresenceService {
         this.redisTemplate = redisTemplate;
     }
 
-    public void markOnline(String username, Long conversationId) {
+    public void markOnline(String username) {
         String key = PRESENCE_KEY_PREFIX + conversationId;
         redisTemplate.opsForSet().add(key, username);
         redisTemplate.expire(key, PRESENCE_TTL, TimeUnit.MINUTES);
