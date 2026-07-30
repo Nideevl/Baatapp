@@ -3,7 +3,6 @@ package com.nideev.Baatapp.service;
 import com.nideev.Baatapp.dto.ChatMessage;
 import com.nideev.Baatapp.entity.Conversation;
 import com.nideev.Baatapp.entity.Message;
-import com.nideev.Baatapp.event.MessagePublisher;
 import com.nideev.Baatapp.entity.User;
 import com.nideev.Baatapp.repository.ConversationRepository;
 import com.nideev.Baatapp.repository.MessageRepository;
@@ -16,13 +15,11 @@ public class MessageService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final ConversationRepository conversationRepository;
-    private final MessagePublisher messagePublisher;
 
-    public MessageService(MessageRepository messageRepository, UserRepository userRepository, ConversationRepository conversationRepository, MessagePublisher messagePublisher) {
+    public MessageService(MessageRepository messageRepository, UserRepository userRepository, ConversationRepository conversationRepository) {
         this.messageRepository = messageRepository;
         this.userRepository = userRepository;
         this.conversationRepository = conversationRepository;
-        this.messagePublisher = messagePublisher;
     }
 
     public ChatMessage saveMessage(Long conversationId, String senderUsername, String content) {
@@ -47,8 +44,6 @@ public class MessageService {
                 .content(message.getContent())
                 .sentAt(message.getSentAt())
                 .build();
-
-       // messagePublisher.publishMessage(chatMessage);
 
         return chatMessage;
     }
